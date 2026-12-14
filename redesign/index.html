@@ -118,11 +118,11 @@ ol.prompts li em{font:13px/30px Lexend;color:var(--accent);font-style:normal;fle
 .field:focus-within{outline:3px solid #fff;box-shadow:0 0 0 6px #000}
 .mk{display:flex;gap:6px;align-items:flex-start}
 .mk svg{width:24px;height:24px;flex:none;fill:var(--accent)}
-textarea{flex:1;background:none;border:0;resize:none;font:16px/24px Lexend;color:var(--strong);padding:0;min-height:24px;field-sizing:content;max-height:120px}
+textarea{flex:1;background:none;border:0;resize:none;font:16px/24px Lexend;color:var(--strong);padding:0;min-height:96px;field-sizing:content;max-height:192px}
 textarea:focus-visible{outline:none;box-shadow:none}
 textarea::placeholder{color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:var(--bg);border-bottom:2px solid var(--border);padding:6px 10px;font:13px/18px Lexend;color:var(--strong)}
+.chip{text-align:left;background:var(--bg);border-bottom:2px solid var(--border);padding:6px 10px;font:13px/18px Lexend;color:var(--strong)}
 .chip:hover{background:#2A2A2A}
 .pj:hover{background:var(--raised)}
 .btns{display:flex;gap:8px}
@@ -149,7 +149,7 @@ textarea::placeholder{color:var(--muted)}
     <div class="err" id="err" role="alert" hidden></div>
     <label for="ta">Describe your sketch</label>
     <div class="field">
-      <div class="mk"><svg viewBox="0 0 24 24" aria-hidden="true" id="marker"></svg><textarea id="ta" rows="1" placeholder="when someone waves, …" aria-describedby="hint"></textarea></div>
+      <div class="mk"><svg viewBox="0 0 24 24" aria-hidden="true" id="marker"></svg><textarea id="ta" rows="4" placeholder="when someone waves, …" aria-describedby="hint"></textarea></div>
       <div class="chips" id="chips" aria-label="Prompt starters"></div>
     </div>
     <span class="sr" id="hint">Press Enter to send, Shift and Enter for a new line. Control and backslash folds the panel.</span>
