@@ -226,7 +226,7 @@ const PROJECTS={'3d glasses':['show my webcam','make it look like one of those i
 const EDITED={'3d glasses':'Edited just now','falling lava':'Edited 2 hours ago','shadow butterfly':'Edited yesterday','mirror trails':'Edited Dec 10','clap confetti':'Edited Dec 8','quiet garden':'Edited Dec 3','Getting Started (copy)':'Edited Nov 30'};
 const TEMPLATES=[['Body',['Body Primitives','Arm Raise Detector','Body Stamping']],['Movement',['Choreography Builder','Bound vs Free','Germination']],['Sound',['Move Sound Field','Object Sound Field']],['Start simple',['Getting Started','Falling Lava']]];
 const TPL={'Getting Started':['draw circles that follow my hand'],'Falling Lava':['make orange blobs fall like lava'],'Body Primitives':['show my webcam','draw circles on my joints'],'Arm Raise Detector':['when I raise my arm, flash the screen'],'Body Stamping':['when I stand still, stamp my shape'],'Choreography Builder':['draw a path that follows me'],'Bound vs Free':['when I move fast, make the circles wild'],'Germination':['grow plants where I stand'],'Move Sound Field':['when I move, play a tone'],'Object Sound Field':['when I touch a circle, play a sound']};
-const STARTERS=['make it look like ','when my index finger ','make the background '];
+const STARTERS=['make it look like a 3d glasses image','when my index finger moves, make the circles follow it','make the background black'];
 const S={side:innerWidth>820,view:'prompt',tab:'prompt',project:'3d glasses',prompts:[...PROJECTS['3d glasses']],folded:false,present:false,busy:false,failNext:false,pending:null,
  corners:[[0,0],[1,0],[1,1],[0,1]],sel:1};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -250,7 +250,7 @@ function render(){
  else if(S.tab==='code')B.innerHTML=codeView();
  else if(!S.prompts.length&&!S.pending)B.innerHTML=templatesView();
  else B.innerHTML=`<p class="cap" id="plh">Prompts for this project</p><ol class="prompts" aria-labelledby="plh">${S.prompts.map((p,i)=>`<li><span>${i+1}</span><p>${esc(p)}</p></li>`).join('')}${S.pending?`<li class="pending"><span>${S.prompts.length+1}</span><p>${esc(S.pending)}</p><em>adding…</em></li>`:''}</ol>`;
- $('#chips').innerHTML=STARTERS.map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s.trim())} …</button>`).join('');
+ $('#chips').innerHTML=STARTERS.map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
  $('#rc').textContent=S.prompts.length||'';$('#rc').hidden=!S.prompts.length;$('#rail').inert=!S.folded;for(const el of [document.querySelector('.head'),$('#body'),$('#comp')])el.inert=S.folded;
  $('#send').disabled=S.busy;$('#fold').setAttribute('aria-expanded',!S.folded);
  document.querySelectorAll('.h').forEach((h,i)=>h.setAttribute('aria-pressed',i===S.sel));
