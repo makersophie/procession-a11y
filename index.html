@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Procession</title>
+<!-- Student recreation of Spatial Pixel's Procession UI, built as a baseline for an
+     accessibility redesign (SVA MFA IxD, Designing for Digital Accessibility).
+     Not affiliated with Spatial Pixel. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Running sketch fills the window behind the UI -->
+<div id="stage">
+  <iframe id="sketch" title="sketch" allow="camera; microphone; fullscreen; serial"></iframe>
+</div>
+<div id="projection-handles" hidden></div>
+
+<div id="ui">
+  <header id="header">
+    <div id="breadcrumb">
+      <span class="crumb" id="crumb-root">Procession</span>
+      <span class="crumb-sep">→</span>
+      <span class="crumb" id="crumb-projects">Projects</span>
+      <span class="crumb-sep">→</span>
+      <span id="project-name" contenteditable="true" spellcheck="false">New Project</span>
+    </div>
+    <nav id="header-buttons">
+      <button class="hbtn" data-menu="favorites">Favorites</button>
+      <button class="hbtn hide-min" data-menu="pubsub">PubSub</button>
+      <button class="hbtn hide-min" data-menu="assets">Assets</button>
+      <button class="hbtn hide-min" data-menu="about">About</button>
+      <button class="hbtn hide-min" id="btn-settings">Settings </button>
+      <button class="hbtn hide-min" id="btn-present">Present</button>
+      <button class="hbtn" id="btn-refresh">Refresh</button>
+      <button class="hbtn" id="btn-toggle-ui">Toggle UI </button>
+    </nav>
+  </header>
+
+  <!-- Header dropdown menus -->
+  <div class="menu" id="menu-projects" hidden></div>
+  <div class="menu" id="menu-favorites" hidden></div>
+  <div class="menu" id="menu-pubsub" hidden>
+    <h4>Publish via pubsub</h4>
+    <div class="pubsub-grid">
+      <label>Topic<input id="pubsub-topic" type="text"></label>
+      <label>Data<input id="pubsub-data" type="text"></label>
+      <div class="pubsub-actions">
+        <span class="link-btn" id="pubsub-publish">Publish</span>
+        <span class="link-btn" id="pubsub-broadcast">Broadcast</span>
+      </div>
+    </div>
+    <div id="pubsub-log"></div>
+  </div>
+  <div class="menu" id="menu-assets" hidden>
+    <h4>Assets</h4>
+    <p class="small">Images, sounds and other files you add here are available to sketches as <code>assets["filename"]</code>.</p>
+    <input type="file" id="asset-input" multiple>
+    <ul id="asset-list"></ul>
+  </div>
+  <div class="menu" id="menu-about" hidden>
+    <p>Procession is built and maintained by <a href="https://spatialpixel.com" target="_blank" rel="noopener">Spatial Pixel</a>.</p>
+    <p>Please join the community at our <a href="https://discord.gg/" target="_blank" rel="noopener">Discord.</a></p>
+    <p><a href="https://procession.spatialpixel.com" target="_blank" rel="noopener">Find the reference and documentation here.</a></p>
+    <p class="small muted">This page is a student recreation for a class redesign project.</p>
+  </div>
+
+  <div id="panel">
+    <div id="tabs">
+      <button class="tab active" data-tab="prompt">Prompt</button>
+      <button class="tab" data-tab="code">Code Editor</button>
+      <button class="tab" data-tab="system">System Prompt</button>
+      <button class="tab" data-tab="devices">Devices</button>
+      <button class="tab" data-tab="projection">Projection</button>
+      <button class="tab" data-tab="options">Options</button>
+      <button class="tab-action" id="btn-export">Export </button>
+      <button class="tab-action" id="btn-listen">Listen </button>
+    </div>
+
+    <!-- Prompt -->
+    <section class="tab-panel active" id="tab-prompt">
+      <div id="prompt-row">
+        <span id="prompt-marker">→</span>
+        <div id="prompt-input" contenteditable="true" spellcheck="false"></div>
+      </div>
+      <div id="messages-list"></div>
+    </section>
+
+    <!-- Code editor -->
+    <section class="tab-panel" id="tab-code">
+      <div id="code-editor-wrap"><textarea id="code-editor"></textarea></div>
+      <div id="code-footer">
+        <button class="dark-btn" id="btn-save-code">Save this code</button>
+        <input type="text" id="commit-message" placeholder="Please make some changes." title="Commit message">
+        <span class="flex"></span>
+        <button class="dark-btn" id="btn-run-code">Run</button>
+      </div>
+    </section>
+
+    <!-- Project system prompt -->
+    <section class="tab-panel" id="tab-system">
+      <h3>System Prompt</h3>
+      <p>Add text to the LLM system prompt. This enables you to add custom language, triggers, commands, etc. to this specific project.</p>
+      <textarea id="project-system-prompt" class="big-textarea"></textarea>
+      <div class="right"><button class="small-btn" id="btn-save-project-system">Save</button></div>
+    </section>
+
+    <!-- Devices -->
+    <section class="tab-panel" id="tab-devices">
+      <h2>Project Devices</h2>
+      <hr>
+      <h3>Video Input Devices (e.g. Cameras)</h3>
+      <div class="form-grid">
+        <span>Default Global Video</span><span id="dev-global-video"></span>
+        <span>Project Preferred Video</span><span id="dev-project-video">(not specified)</span>
+        <span>Selected Video Source</span><span><select id="dev-video-select"></select></span>
+        <span>Resolution</span><span><select id="dev-resolution"><option>1920x1080 HD</option><option>1280x720</option><option>640x480</option></select></span>
+        <span>Actions →</span><span><button class="small-btn" id="btn-stop-video">Stop all video</button></span>
+      </div>
+      <hr>
+      <h3>Audio Input Devices (e.g. Microphones)</h3>
+      <div class="form-grid">
+        <span>Default Global Audio</span><span id="dev-global-audio"></span>
+        <span>Project Preferred Audio</span><span id="dev-project-audio">(not specified)</span>
+        <span>Main Audio Source</span><span><select id="dev-audio-select"></select></span>
+      </div>
+      <hr>
+    </section>
+
+    <!-- Projection -->
+    <section class="tab-panel" id="tab-projection">
+      <div class="row">ZONES → <button class="small-btn" id="btn-add-single">+ Add Single</button><button class="small-btn" id="btn-add-stage">+ Add Stage</button></div>
+      <div id="zones-list"></div>
+      <hr>
+      <div class="row"><button class="small-btn" id="btn-toggle-video">Toggle video</button><button class="small-btn" id="btn-toggle-preview">Toggle sketch preview</button></div>
+      <hr>
+      <div class="row"><button class="small-btn" id="btn-proj-save">Save to client</button><button class="small-btn" id="btn-proj-load">Load from client</button><button class="small-btn" id="btn-proj-reset" data-state="idle">Reset projection matrix</button></div>
+      <div class="row"><button class="small-btn" id="btn-proj-copy">Copy projection matrix from another project</button></div>
+    </section>
+
+    <!-- Options -->
+    <section class="tab-panel" id="tab-options">
+      <h2>Project LLM Settings</h2>
+      <p>Pick the LLM service and the model you'd like to use with this project. New projects use the "Preferred Service" and "Preferred Model" set in the Settings → LLM Service panel. This can be changed at any time for subsequent prompts.</p>
+      <div class="row">
+        <label class="stack">LLM Service<select id="opt-service"><option value="openai">OpenAI</option><option value="huggingface">Hugging Face</option><option value="local">Local</option></select></label>
+        <label class="stack">Model<select id="opt-model"></select></label>
+        <label class="stack" id="opt-other-wrap">Other Model (e.g. openai/gpt-oss-20b)<input type="text" id="opt-other-model"></label>
+      </div>
+      <hr>
+      <h2>Project Libraries</h2>
+      <p>“Project libraries” are an experimental feature that enables you to author and share code (written in JavaScript) that can be referenced by Procession prompts. You can add the URLs to the JS files you want to reference below.</p>
+      <label class="stack">URL</label>
+      <div class="row"><input type="text" id="lib-url" class="wide"><button class="mid-btn" id="btn-add-lib">Add</button></div>
+      <ul id="lib-list"></ul>
+    </section>
+  </div>
+</div>
+
+<!-- Welcome dialog -->
+<div class="dialog" id="welcome-dialog" hidden>
+  <button class="dialog-close" data-close="welcome-dialog">×</button>
+  <h1>Welcome to Procession!</h1>
+  <h2><span class="num">1</span> What is Procession?</h2>
+  <p><a href="https://procession.spatialpixel.com" target="_blank" rel="noopener">Procession</a> is an AI tool from <a href="https://spatialpixel.com" target="_blank" rel="noopener">Spatial Pixel</a> for quickly exploring spatial interaction design ideas.</p>
+  <p>If you're here for the first time, consider perusing the <a href="https://procession.spatialpixel.com" target="_blank" rel="noopener">Learning Guide</a> to see how to invoke basic features via prompting.</p>
+  <p>Note that Procession works best in Google Chrome.</p>
+  <div class="two-col">
+    <div>
+      <h2><span class="num">2</span> Give Permissions</h2>
+      <p>Procession typically needs permission to access your camera and microphone to do things like detect your body and facial expressions, or listen to your voice commands. <a href="#" id="link-permissions">Click here to do so.</a></p>
+    </div>
+    <div>
+      <h2><span class="num">3</span> Get an API Key</h2>
+      <p>Procession needs an API key (aka "access token") to an AI service, currently either <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> or <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Hugging Face</a>. These services host code-writing AI models that Procession needs to enable a programming-like experience using natural language. <a href="#" id="link-apikey">Click here</a> to enter your API key.</p>
+    </div>
+  </div>
+  <h2><span class="num">4</span> Start with a Template!</h2>
+  <h3>From <a href="#" onclick="return false">CodeMoves</a>…</h3>
+  <div id="template-gallery"></div>
+  <p><a href="#" id="link-more-templates">See more templates →</a></p>
+  <h2><span class="num">5</span> Some Tips</h2>
+  <p>While generative AI can be creatively fruitful, it can often be finicky or faulty. If something in a sketch doesn't work or isn't quite right, just delete the last prompt and try again!</p>
+  <p>Sometimes a sketch won't act quite right even though it worked before. In these cases, click Refresh in the upper right. If it's still acting weirdly, reload the browser page.</p>
+  <p>Procession is still in an alpha-level state, so please forgive any bugs in the UI or odd UI flows. If you encounter a bug, please let us know on the Discord.</p>
+  <p>Except for the AI prompts and whatever the generated code may do, your data stays in your browser. We don't use cookies; we can't see what you build (unless you share it on the Discord!). But if you clear your browser's cache, your projects and assets will disappear, too. Please be careful, and you can export the projects you care about for safe keeping.</p>
+  <p>If you end up using Procession often, we recommend creating a dedicated Chrome user profile just for Procession, so you can avoid clearing Procession's data when you otherwise need to clear the cache.</p>
+  <label class="check"><input type="checkbox" id="welcome-show-at-start" checked> Show this dialog at start.</label>
+</div>
+
+<!-- Settings dialog -->
+<div class="dialog" id="settings-dialog" hidden>
+  <button class="dialog-close" data-close="settings-dialog">×</button>
+  <h2 class="dialog-title">Procession Settings</h2>
+  <div class="subtabs">
+    <button class="subtab active" data-sub="llm">LLM Service</button>
+    <button class="subtab" data-sub="sysprompt">System Prompt</button>
+    <button class="subtab" data-sub="libraries">Libraries</button>
+    <button class="subtab" data-sub="server">Server</button>
+    <button class="subtab" data-sub="devices">Devices</button>
+    <button class="subtab" data-sub="custom">Custom</button>
+    <button class="subtab" data-sub="experiments">Experiments</button>
+  </div>
+
+  <div class="subpanel active" id="sub-llm">
+    <h3>LLM Service Settings</h3>
+    <p class="row"><label>Preferred LLM Service <select id="set-service"><option value="openai">OpenAI</option><option value="huggingface">Hugging Face</option><option value="local">Local</option></select></label></p>
+    <div class="secret-key-input"><label>OpenAI API Key </label>
+      <div class="row"><input type="password" id="key-openai" class="wide"><span class="eye" data-eye="key-openai">👁️</span><button class="mid-btn" data-update="openai">Update</button><button class="mid-btn" data-test="openai">Test</button><span class="test-result" id="test-openai"></span></div></div>
+    <p class="row"><label>Preferred model: <select id="model-openai"></select></label></p>
+    <div class="secret-key-input"><label>Hugging Face API Key </label>
+      <div class="row"><input type="password" id="key-huggingface" class="wide"><span class="eye" data-eye="key-huggingface">👁️</span><button class="mid-btn" data-update="huggingface">Update</button><button class="mid-btn" data-test="huggingface">Test</button><span class="test-result" id="test-huggingface"></span></div></div>
+    <p class="row"><label>Preferred model: <select id="model-huggingface"></select></label></p>
+    <div><label>Local LLM Service URL </label>
+      <div class="row"><input type="text" id="url-local" class="wide" value="http://localhost:1234/v1"><button class="mid-btn" data-update="local">Update</button><button class="mid-btn" data-test="local">Test</button><span class="test-result" id="test-local"></span></div></div>
+    <p class="row"><label>Preferred model: <select id="model-local"></select></label></p>
+    <h3>Security Note</h3>
+    <p>Know that this isn’t necessarily “best practice” to enter your own API key into a web app like this. While it is is only stored inside your browser, a malicious script or browser extension could still access it. Ensure your account has strict limits on API spend and change this API key often.</p>
+  </div>
+
+  <div class="subpanel" id="sub-sysprompt">
+    <p>Add text to the LLM system prompt. This enables you to add custom language, triggers, commands, etc. to all projects.</p>
+    <textarea id="global-system-prompt" class="big-textarea"></textarea>
+    <div class="right"><button class="small-btn" id="btn-save-global-system">Save</button></div>
+  </div>
+
+  <div class="subpanel" id="sub-libraries">
+    <h3>IFTTT</h3>
+    <p>IFTTT, or If-This-Then-That, is a service that enables you to create simple cause-effect workflows across many Internet services. For example, you can create an "applet" that when you send an email to yourself (the trigger), your home automation system turns the lights on.</p>
+    <p>This library integration enables Procession to act as a trigger for IFTTT actions, thereby enabling you to build more complex workflows here instead. This uses IFTTT's API, which you can find <a href="https://ifttt.com/maker_webhooks" target="_blank" rel="noopener">here</a>.</p>
+    <div class="secret-key-input"><label>IFTTT API Key </label>
+      <div class="row"><input type="password" id="key-ifttt" class="wide"><span class="eye" data-eye="key-ifttt">👁️</span><button class="mid-btn" data-update="ifttt">Update</button></div></div>
+    <p>Note that this is an experimental feature. Please enter your API key for IFTTT above. This is stored locally in the browser.</p>
+  </div>
+
+  <div class="subpanel" id="sub-server">
+    <h3>Procession Server</h3>
+    <label class="stack">Server URL<input type="text" id="server-url" class="wide" value="ws://localhost:4000"></label>
+    <div class="row"><button class="mid-btn" id="btn-server-connect">Connect to Server</button><button class="mid-btn" id="btn-server-disconnect">Disconnect</button><span id="server-status" class="small"></span></div>
+    <label class="check"><input type="checkbox" id="server-reconnect"> Automatically reconnect (retry at 5 sec intervals) </label>
+  </div>
+
+  <div class="subpanel" id="sub-devices">
+    <div class="row"><button class="mid-btn" id="btn-devices-refresh">Refresh List</button><button class="mid-btn" id="btn-devices-remove">Remove Unavailable</button></div>
+    <h3>Video Input Devices</h3>
+    <div class="row small"><span>Any</span><span>Selfie</span><span>Tabletop</span><span>Front</span></div>
+    <ul id="set-video-list" class="device-list"></ul>
+    <h3>Audio Input Devices</h3>
+    <ul id="set-audio-list" class="device-list"></ul>
+    <h3>Serial Devices</h3>
+    <div class="row">Actions → <button class="small-btn" id="btn-add-serial">+ Add Generic Serial Device</button></div>
+    <div class="form-grid small"><b>Serial Device Name</b><b>Serial Device ID</b></div>
+    <ul id="serial-list" class="device-list"></ul>
+  </div>
+
+  <div class="subpanel" id="sub-custom">
+    <h3>Custom Settings</h3>
+    <label class="check"><input type="checkbox" id="custom-show-welcome" checked> Show welcome window at start. </label>
+    <p><button class="mid-btn" id="btn-show-welcome">Show the welcome window now.</button></p>
+    <h3>Custom Sketch Dimensions</h3>
+    <div class="row">
+      <label class="stack">Custom Width (px)<input type="number" id="custom-w"></label>
+      <label class="stack">Custom Height (px)<input type="number" id="custom-h"></label>
+      <label class="stack">Translate X (px)<input type="number" id="custom-tx" value="0"></label>
+      <label class="stack">Translate Y (px)<input type="number" id="custom-ty" value="0"></label>
+    </div>
+    <h3>Client ID</h3>
+    <label class="stack">Client ID (letters, numbers, dashes, underscores)<input type="text" id="client-id" class="wide" disabled></label>
+    <div class="row"><button class="mid-btn" id="btn-unlock-client">Unlock</button><button class="mid-btn" id="btn-change-client">Change and Refresh</button></div>
+    <p>The client ID uniquely identifies this Procession instance, typically to a Procession Server. Changing it is an advanced feature only needed to access different data namespaces on the server, to distinguish this from other clients connected to the same server, or to provide a more human-friendly id for traceability and logging purposes.</p>
+    <h3>Custom Global Settings for this client</h3>
+    <p>YAML-formatted data that will be provided as globals.settings</p>
+    <textarea id="custom-yaml" class="mid-textarea"></textarea>
+  </div>
+
+  <div class="subpanel" id="sub-experiments">
+    <h3>LLM Prompting Strategies</h3>
+    <p>LLMs have token limits that can interfere with longer sessions. LLM services also price per token. These options below may help to tune the cost and accuracy of the LLM‘s responses.</p>
+    <label class="check"><input type="radio" name="strategy" value="all" checked> Send all messages with each prompt (default) </label>
+    <label class="check"><input type="radio" name="strategy" value="last"> Send only the last few messages </label>
+    <label class="check"><input type="radio" name="strategy" value="prompts"> Send only your prompts and latest code </label>
+    <h3>User Interface</h3>
+    <label class="check"><input type="checkbox" id="invert-ui"> Invert UI colors.</label>
+    <p class="small"> – Procession assumes you're working with a black background, but if you're working with a bright background, checking this may make the UI more readable.</p>
+    <h3>Export Procession Data</h3>
+    <p>This enables you to save all of Procession's data as a single zip file.</p>
+    <button class="mid-btn" id="btn-export-all">Export all localStorage data</button>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/llm.js"></script>
+<script src="js/projection.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
