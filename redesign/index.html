@@ -83,7 +83,12 @@ ol.prompts li{display:flex;gap:12px;padding:6px 0;font:20px/30px Lexend;color:va
 ol.prompts li:last-child{border-bottom:0}
 ol.prompts li span{color:var(--muted);width:12px;flex:none}
 ol.prompts li.pending p{color:var(--muted)}
-ol.prompts li p{margin:0}
+ol.prompts li p{margin:0;flex:1}
+ol.prompts .del{width:32px;height:30px;display:grid;place-items:center;color:var(--muted);flex:none;opacity:0}
+ol.prompts li:hover .del,ol.prompts .del:focus-visible{opacity:1}
+ol.prompts .del:hover{color:var(--strong);background:var(--raised)}
+ol.prompts .del svg{width:16px;height:16px}
+@media (hover:none){ol.prompts .del{opacity:1}}
 ol.prompts li.pending p{background:linear-gradient(90deg,#5C5C5C 20%,#FFF 50%,#5C5C5C 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.6s linear infinite}
 @keyframes shim{from{background-position:100% 0}to{background-position:-150% 0}}
 ol.prompts li em{display:flex;gap:4px;align-items:center;flex:none;height:30px}
@@ -220,6 +225,7 @@ Code:"12,12 8,16 4,20 8,24 12,28 32,12 36,16 40,20 36,24 32,28",
 Send:"20,4 20,8 20,12 20,16 20,20 20,24 20,28 20,32 20,36 20,40 16,8 12,12 8,16 24,8 28,12 32,16",
 Speak:"20,0 24,0 16,4 16,8 16,12 16,16 16,20 28,4 28,8 28,12 28,16 28,20 20,24 24,24 8,16 8,20 8,24 12,28 16,32 20,32 24,32 28,32 32,28 36,24 36,20 36,16 20,36 24,36 20,40 24,40 12,44 16,44 20,44 24,44 28,44 32,44",
 Alert:"0,0 4,0 8,0 12,0 16,0 20,0 24,0 28,0 32,0 36,0 40,0 44,0 0,44 4,44 8,44 12,44 16,44 20,44 24,44 28,44 32,44 36,44 40,44 44,44 0,4 0,8 0,12 0,16 0,20 0,24 0,28 0,32 0,36 0,40 44,4 44,8 44,12 44,16 44,20 44,24 44,28 44,32 44,36 44,40 20,8 20,12 20,16 20,20 20,24 24,8 24,12 24,16 24,20 24,24 20,36 24,36",
+Delete:"8,8 12,12 16,16 20,20 24,24 28,28 32,32 36,36 36,8 32,12 28,16 24,20 20,24 16,28 12,32 8,36",
 Restart:"28,4 4,8 8,8 12,8 16,8 20,8 24,8 28,8 32,8 28,12 4,12 4,16 4,20 16,32 12,36 16,36 20,36 24,36 28,36 32,36 36,36 40,36 16,40 40,24 40,28 40,32"};
 const svg=k=>`<svg class="i" viewBox="0 0 48 48" aria-hidden="true">${IC[k].split(' ').map(p=>{const [x,y]=p.split(',');return `<rect x="${+x+.4}" y="${+y+.4}" width="3.2" height="3.2"/>`}).join('')}</svg>`;
 const $=s=>document.querySelector(s);
@@ -254,7 +260,7 @@ function render(){
  else if(S.view!=='prompt'&&S.view!=='projects')B.innerHTML=`<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:12px 0 4px">${esc(crumbs[0])}</h2>`;
  else if(S.tab==='code')B.innerHTML=codeView();
  else if(!S.prompts.length&&!S.pending)B.innerHTML=templatesView();
- else B.innerHTML=`<p class="cap" id="plh">Prompts for this project</p><ol class="prompts" aria-labelledby="plh">${S.prompts.map((p,i)=>`<li><span>${i+1}</span><p>${esc(p)}</p></li>`).join('')}${S.pending?`<li class="pending"><span>${S.prompts.length+1}</span><p>${esc(S.pending)}</p><em aria-hidden="true"><i></i><i></i><i></i></em></li>`:''}</ol>`;
+ else B.innerHTML=`<p class="cap" id="plh">Prompts for this project</p><ol class="prompts" aria-labelledby="plh">${S.prompts.map((p,i)=>`<li><span>${i+1}</span><p>${esc(p)}</p><button class="del" data-del="${i}" aria-label="Delete Prompt ${i+1}: ${esc(p)}">${svg('Delete')}</button></li>`).join('')}${S.pending?`<li class="pending"><span>${S.prompts.length+1}</span><p>${esc(S.pending)}</p><em aria-hidden="true"><i></i><i></i><i></i></em></li>`:''}</ol>`;
  $('#chips').innerHTML=STARTERS.map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
  $('#rc').textContent=S.prompts.length||'';$('#rc').hidden=!S.prompts.length;$('#rail').inert=!S.folded;for(const el of [document.querySelector('.head'),$('#body'),$('#comp')])el.inert=S.folded;
  $('#send').disabled=S.busy;$('#fold').setAttribute('aria-expanded',!S.folded);
@@ -290,7 +296,7 @@ function send(){
   S.prompts.push(v);S.pending=null;render();say('Sketch updated. Prompt '+S.prompts.length+' added.');},1400);
 }
 function showErr(){const e=$('#err');e.hidden=false;e.innerHTML=`<h3>${svg('Alert')}Couldn’t add the Prompt</h3><p>The LLM Service didn’t answer. The API key may be missing. Your Prompt is still below.</p><div class="btns"><button class="btn p" id="retry">Try again</button><button class="btn s" id="openSet">${svg('Settings')}Open Settings</button></div>`;$('#retry').focus();}
-let lt=null;
+let lt=null,lastDel=null;
 function stopListen(){if(lt){clearInterval(lt);lt=null;}$('#listen').setAttribute('aria-pressed','false');$('#listen').lastChild.textContent='Listen';}
 function listen(){if(lt){stopListen();return;}const phrase='when someone waves, make the circles ripple';ta.value='';$('#listen').setAttribute('aria-pressed','true');$('#listen').lastChild.textContent='Stop';
  setStatus('');say('Listening');let k=0;lt=setInterval(()=>{ta.value=phrase.slice(0,++k);if(k>=phrase.length){stopListen();ta.focus();}},45);}
@@ -303,6 +309,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.p){if(innerWidth<=820)S.side=false;S.view='prompt';S.tab='prompt';S.project=b.dataset.p;S.prompts=[...PROJECTS[b.dataset.p]];render();return;}
  if(b.dataset.t){S.project=b.dataset.t;S.prompts=[...TPL[b.dataset.t]];render();say(b.dataset.t+' opened as a copy');return;}
  if(b.dataset.s){ta.value=b.dataset.s;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);return;}
+ if(b.dataset.del!=null&&!S.busy){const i=+b.dataset.del;lastDel={i,p:S.prompts[i]};S.prompts.splice(i,1);render();const d=document.querySelectorAll('.del');(d[Math.min(i,d.length-1)]||ta).focus();say('Prompt '+(i+1)+' deleted. Press Control Z to bring it back.');return;}
  if(b.dataset.c){S.sel=+b.dataset.c;render();return;}
  if(b.dataset.m){const [dx,dy]=b.dataset.m.split(',').map(Number);nudge(dx,dy,e.shiftKey?10:1);return;}
  if(b.dataset.na){closeMenu();return;}
@@ -328,6 +335,7 @@ ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefa
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(S.present){S.present=false;render();$('#present').focus();return;}if(!$('#menu').hidden){closeMenu();$('#more').focus();return;}}
  const typing=/TEXTAREA|INPUT/.test(document.activeElement.tagName);
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!typing&&lastDel&&S.view==='prompt'){e.preventDefault();S.prompts.splice(lastDel.i,0,lastDel.p);say('Prompt '+(lastDel.i+1)+' restored.');lastDel=null;render();return;}
  if((e.ctrlKey||e.metaKey)&&e.key==='\\'&&S.view==='prompt'){e.preventDefault();S.folded=!S.folded;render();setTimeout(()=>S.folded?$('#unfold').focus():ta.focus(),280);say(S.folded?'Panel folded. The sketch fills the wall.':'Panel open.');return;}
  if(!typing&&e.key==='/'&&S.view==='prompt'){e.preventDefault();S.folded=false;S.tab='prompt';render();ta.focus();}
  if(S.view==='projection'&&!typing){const k=e.key.toUpperCase();const i=KEYS.indexOf(k);if(i>=0){S.sel=i;render();say('Corner '+k+', '+NAMES[i]);return;}
