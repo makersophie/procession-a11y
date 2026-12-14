@@ -84,7 +84,12 @@ ol.prompts li:last-child{border-bottom:0}
 ol.prompts li span{color:var(--muted);width:12px;flex:none}
 ol.prompts li.pending p{color:var(--muted)}
 ol.prompts li p{margin:0}
-ol.prompts li em{font:13px/30px Lexend;color:var(--accent);font-style:normal;flex:none}
+ol.prompts li.pending p{background:linear-gradient(90deg,#5C5C5C 20%,#FFF 50%,#5C5C5C 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.6s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:-150% 0}}
+ol.prompts li em{display:flex;gap:4px;align-items:center;flex:none;height:30px}
+ol.prompts li em i{width:6px;height:6px;background:var(--accent);animation:led 1.2s steps(1) infinite}
+ol.prompts li em i:nth-child(2){animation-delay:.2s}ol.prompts li em i:nth-child(3){animation-delay:.4s}
+@keyframes led{0%,100%{opacity:.2}30%{opacity:1}}
 </style>
 <main class="panel" id="panel" aria-label="Operation panel">
   <div class="head">
@@ -249,7 +254,7 @@ function render(){
  else if(S.view!=='prompt'&&S.view!=='projects')B.innerHTML=`<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:12px 0 4px">${esc(crumbs[0])}</h2>`;
  else if(S.tab==='code')B.innerHTML=codeView();
  else if(!S.prompts.length&&!S.pending)B.innerHTML=templatesView();
- else B.innerHTML=`<p class="cap" id="plh">Prompts for this project</p><ol class="prompts" aria-labelledby="plh">${S.prompts.map((p,i)=>`<li><span>${i+1}</span><p>${esc(p)}</p></li>`).join('')}${S.pending?`<li class="pending"><span>${S.prompts.length+1}</span><p>${esc(S.pending)}</p><em>adding…</em></li>`:''}</ol>`;
+ else B.innerHTML=`<p class="cap" id="plh">Prompts for this project</p><ol class="prompts" aria-labelledby="plh">${S.prompts.map((p,i)=>`<li><span>${i+1}</span><p>${esc(p)}</p></li>`).join('')}${S.pending?`<li class="pending"><span>${S.prompts.length+1}</span><p>${esc(S.pending)}</p><em aria-hidden="true"><i></i><i></i><i></i></em></li>`:''}</ol>`;
  $('#chips').innerHTML=STARTERS.map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
  $('#rc').textContent=S.prompts.length||'';$('#rc').hidden=!S.prompts.length;$('#rail').inert=!S.folded;for(const el of [document.querySelector('.head'),$('#body'),$('#comp')])el.inert=S.folded;
  $('#send').disabled=S.busy;$('#fold').setAttribute('aria-expanded',!S.folded);
@@ -276,13 +281,13 @@ function projPanel(){const W=wallSize();return `<h2 style="font:600 24px/32px Le
 const ta=$('#ta');
 function setStatus(html){const s=$('#status');s.hidden=!html;s.innerHTML=html||'';}
 function send(){
- if(S.busy)return;const v=ta.value.trim();if(!v){ta.focus();setStatus('<span>Type a Prompt first</span>');return;}
+ if(S.busy)return;const v=ta.value.trim();if(!v){ta.focus();say('Type a Prompt first');return;}
  $('#err').hidden=true;S.busy=true;S.pending=v;S.tab='prompt';stopListen();
- setStatus(`<i aria-hidden="true"></i>Updating sketch…<small>adding Prompt ${S.prompts.length+1}</small>`);render();
+ setStatus('');ta.value='';render();say('Updating sketch');
  setTimeout(()=>{S.busy=false;
-  if(S.failNext){S.failNext=false;$('#failNext').setAttribute('aria-checked','false');S.pending=null;setStatus('');showErr();render();return;}
+  if(S.failNext){S.failNext=false;$('#failNext').setAttribute('aria-checked','false');ta.value=S.pending;S.pending=null;setStatus('');showErr();render();return;}
   if(!S.project)S.project=v.split(' ').slice(0,3).join(' ');
-  S.prompts.push(v);S.pending=null;ta.value='';setStatus(`<span style="color:var(--success)">Sketch updated · Prompt ${S.prompts.length} added</span>`);render();setTimeout(()=>{if(!S.busy)setStatus('')},3000);},1400);
+  S.prompts.push(v);S.pending=null;render();say('Sketch updated. Prompt '+S.prompts.length+' added.');},1400);
 }
 function showErr(){const e=$('#err');e.hidden=false;e.innerHTML=`<h3>${svg('Alert')}Couldn’t add the Prompt</h3><p>The LLM Service didn’t answer. The API key may be missing. Your Prompt is still below.</p><div class="btns"><button class="btn p" id="retry">Try again</button><button class="btn s" id="openSet">${svg('Settings')}Open Settings</button></div>`;$('#retry').focus();}
 let lt=null;
