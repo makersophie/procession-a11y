@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Procession · interactive prototype</title>
+<title>Procession</title>
 <meta name="claude:search" content="An interactive prototype of a redesigned Procession, a tool that turns plain-language prompts into a live p5.js sketch for a projected room. You type or pick a prompt, send it, fold the panel away, present the sketch full screen, and line up the projection by moving its four corners. Dark interface with a sidebar, an operation panel and a sketch canvas side by side, orange accent and pixel icons.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -107,7 +107,7 @@ ol.prompts li em{font:13px/30px Lexend;color:var(--accent);font-style:normal;fle
     <button role="menuitem" data-na="PubSub">PubSub<small>messages to other devices</small></button>
     <button role="menuitem" data-na="Export">Export<small>download or share</small></button>
     <hr>
-    <button role="menuitem" id="failNext" aria-checked="false">Demo: next Send fails<small>shows the error state</small></button>
+    <button role="menuitem" id="failNext" aria-checked="false">Test the error state<small>the next Send fails</small></button>
   </div>
   <div class="body end" id="body" role="tabpanel" aria-labelledby="tPrompt"></div>
 
@@ -246,7 +246,7 @@ function render(){
  const B=$('#body');B.classList.toggle('end',S.view==='prompt'&&S.tab==='prompt'&&S.prompts.length>0);
  if(S.view==='projection')B.innerHTML=projPanel();
  else if(S.view==='projects')B.innerHTML=projectsView();
- else if(S.view!=='prompt'&&S.view!=='projects')B.innerHTML=`<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:12px 0 4px">${esc(crumbs[0])}</h2><p class="cap" style="font-size:16px;line-height:24px">${esc(crumbs[0])} isn’t part of this prototype. Prompting and Projection are.</p>`;
+ else if(S.view!=='prompt'&&S.view!=='projects')B.innerHTML=`<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:12px 0 4px">${esc(crumbs[0])}</h2>`;
  else if(S.tab==='code')B.innerHTML=codeView();
  else if(!S.prompts.length&&!S.pending)B.innerHTML=templatesView();
  else B.innerHTML=`<p class="cap" id="plh">Prompts for this project</p><ol class="prompts" aria-labelledby="plh">${S.prompts.map((p,i)=>`<li><span>${i+1}</span><p>${esc(p)}</p></li>`).join('')}${S.pending?`<li class="pending"><span>${S.prompts.length+1}</span><p>${esc(S.pending)}</p><em>adding…</em></li>`:''}</ol>`;
@@ -258,11 +258,10 @@ function render(){
  requestAnimationFrame(layout);
 }
 function projectsView(){const names=Object.keys(PROJECTS);return `<div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px"><h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:0" id="ph">Projects</h2><button class="btn p" data-go="new" style="flex:none" data-i="Create">${svg('Create')}New Project</button></div>
-<p class="cap">${names.length} projects · sample data</p>
 <ul aria-labelledby="ph" style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px">${names.map(n=>`<li><button class="pj" data-p="${esc(n)}" style="display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:2px solid var(--border)"><span style="display:block;font:600 18px/24px Lexend;color:var(--strong)">${esc(n)}</span><span style="display:block;font:13px/18px Lexend;color:var(--muted);margin-top:2px">“${esc(PROJECTS[n][0])}” · ${PROJECTS[n].length} Prompt${PROJECTS[n].length>1?"s":""} · ${EDITED[n]}</span></button></li>`).join('')}</ul>`;}
 function templatesView(){return `<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:8px 0 0">Start with a Template</h2><p class="cap">from CodeMoves · opens as a copy</p>${TEMPLATES.map(([g,items])=>`<p class="cap" style="margin:10px 0 2px">${g}</p><div class="chips">${items.map(t=>`<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`).join('')}`;}
 function codeView(){const f=flags();const L=['let t = 0;','function setup() {','  createCanvas(windowWidth, windowHeight);','}','function draw() {',`  background(${f.black?0:255});`,...S.prompts.map((p,i)=>`  // Prompt ${i+1} · ${p}`),f.anaglyph?'  drawCircles(-6, RED); drawCircles(6, CYAN);':'  drawCircles(0, SLATE);',f.blur?'  filter(BLUR, 1);':null,f.follow?'  pullToward(mouseX, mouseY);':null,f.ripple?'  if (waving()) ripple(mouseX, mouseY);':null,'  t += 1;','}'].filter(Boolean);
- return `<p class="cap" style="margin-top:8px">Read-only in this prototype</p><pre tabindex="0" aria-label="Sketch code" style="margin:0;background:var(--raised);padding:12px 14px;font:14px/20px 'JetBrains Mono',monospace;color:var(--text);white-space:pre-wrap">${esc(L.join('\n'))}</pre>`;}
+ return `<pre tabindex="0" aria-label="Sketch code" style="margin:8px 0 0;background:var(--raised);padding:12px 14px;font:14px/20px 'JetBrains Mono',monospace;color:var(--text);white-space:pre-wrap">${esc(L.join('\n'))}</pre>`;}
 const NAMES=['top left','top right','bottom right','bottom left'],KEYS=['Q','W','E','R'];
 function projPanel(){const W=wallSize();return `<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:12px 0 4px">Line up the sketch with the wall</h2>
 <p style="margin:0">Pick a corner with Q, W, E or R. Move it with the arrow keys; Shift moves 10 px. You can also drag the orange corners.</p>
@@ -301,7 +300,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.s){ta.value=b.dataset.s;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);return;}
  if(b.dataset.c){S.sel=+b.dataset.c;render();return;}
  if(b.dataset.m){const [dx,dy]=b.dataset.m.split(',').map(Number);nudge(dx,dy,e.shiftKey?10:1);return;}
- if(b.dataset.na){closeMenu();setStatus(`<span>${esc(b.dataset.na)} isn’t part of this prototype</span>`);return;}
+ if(b.dataset.na){closeMenu();return;}
  switch(b.id){
   case 'send':send();break;case 'retry':send();break;case 'listen':listen();break;
   case 'openSet':S.view='settings';render();break;
@@ -312,7 +311,7 @@ document.addEventListener('click',e=>{
   case 'present':case 'present2':S.present=true;render();say('Present. Press Escape to show controls.');break;
   case 'tPrompt':S.tab='prompt';render();break;case 'tCode':S.tab='code';render();break;
   case 'more':toggleMenu();break;
-  case 'failNext':S.failNext=!S.failNext;b.setAttribute('aria-checked',S.failNext);closeMenu();setStatus(S.failNext?'<span>Next Send will fail (demo)</span>':'');break;
+  case 'failNext':S.failNext=!S.failNext;b.setAttribute('aria-checked',S.failNext);closeMenu();break;
   case 'done':S.view='prompt';render();break;
   case 'reset':S.corners=[[0,0],[1,0],[1,1],[0,1]];render();say('Corners reset');break;
  }
