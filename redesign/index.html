@@ -122,6 +122,7 @@ textarea::placeholder{color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--bg);border-bottom:2px solid var(--border);padding:6px 10px;font:13px/18px Lexend;color:var(--strong)}
 .chip:hover{background:#2A2A2A}
+.pj:hover{background:var(--raised)}
 .btns{display:flex;gap:8px}
 .btn{flex:1;height:40px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;font:500 15px/20px Lexend}
 .btn.p{background:var(--accent);color:var(--on-accent)}
@@ -214,7 +215,8 @@ document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegi
 $('#marker').innerHTML="8,4 10,6 12,8 14,10 12,12 10,14 8,16 10,4 12,6 14,8 16,10 14,12 12,14 10,16".split(' ').map(p=>{const [x,y]=p.split(',');return `<rect x="${+x+.2}" y="${+y+.2}" width="1.6" height="1.6"/>`}).join('');
 
 // ---------- state
-const PROJECTS={'3d glasses':['show my webcam','make it look like one of those images for 3d glasses','make the whole canvas a little fuzzy'],'falling lava':['make orange blobs fall like lava','when it gets loud, make them fall faster'],'shadow butterfly':['draw a butterfly that follows me','make the background black']};
+const PROJECTS={'3d glasses':['show my webcam','make it look like one of those images for 3d glasses','make the whole canvas a little fuzzy'],'falling lava':['make orange blobs fall like lava','when it gets loud, make them fall faster'],'shadow butterfly':['draw a butterfly that follows me','make the background black'],'mirror trails':['show my webcam','leave a trail behind me when I move','make the trail fade slowly'],'clap confetti':['when I clap, throw confetti','make the confetti orange and white'],'quiet garden':['grow plants where I stand','when no one is here, let them rest','make the background black'],'Getting Started (copy)':['draw circles that follow my hand']};
+const EDITED={'3d glasses':'Edited just now','falling lava':'Edited 2 hours ago','shadow butterfly':'Edited yesterday','mirror trails':'Edited Dec 10','clap confetti':'Edited Dec 8','quiet garden':'Edited Dec 3','Getting Started (copy)':'Edited Nov 30'};
 const TEMPLATES=[['Body',['Body Primitives','Arm Raise Detector','Body Stamping']],['Movement',['Choreography Builder','Bound vs Free','Germination']],['Sound',['Move Sound Field','Object Sound Field']],['Start simple',['Getting Started','Falling Lava']]];
 const TPL={'Getting Started':['draw circles that follow my hand'],'Falling Lava':['make orange blobs fall like lava'],'Body Primitives':['show my webcam','draw circles on my joints'],'Arm Raise Detector':['when I raise my arm, flash the screen'],'Body Stamping':['when I stand still, stamp my shape'],'Choreography Builder':['draw a path that follows me'],'Bound vs Free':['when I move fast, make the circles wild'],'Germination':['grow plants where I stand'],'Move Sound Field':['when I move, play a tone'],'Object Sound Field':['when I touch a circle, play a sound']};
 const STARTERS=['make it look like ','when my index finger ','make the background '];
@@ -228,7 +230,7 @@ function render(){
  const app=$('#app');app.classList.toggle('folded',S.folded);app.classList.toggle('present',S.present);app.classList.toggle('proj',S.view==='projection');
  $('#side').hidden=!S.side||S.folded;$('#showSide').hidden=S.side;$('#hideSide').setAttribute('aria-expanded',S.side);$('#showSide').setAttribute('aria-expanded',S.side);
  document.querySelectorAll('.nav').forEach(n=>{const on=(n.dataset.go==='new'&&S.view==='prompt'&&!S.project)||n.dataset.go===S.view;on?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');});
- $('#recents').innerHTML=Object.keys(PROJECTS).map(p=>`<button class="rec" data-p="${esc(p)}" ${S.view==='prompt'&&S.project===p?'aria-current="page"':''}>${esc(p)}</button>`).join('');
+ $('#recents').innerHTML=Object.keys(PROJECTS).slice(0,3).map(p=>`<button class="rec" data-p="${esc(p)}" ${S.view==='prompt'&&S.project===p?'aria-current="page"':''}>${esc(p)}</button>`).join('');
  const crumbs=S.view==='prompt'?['Projects',S.project||'New Project']:[{projection:'Projection',settings:'Settings',about:'About',projects:'Projects'}[S.view]];
  $('#crumb').innerHTML=crumbs.map((c,i)=>i===crumbs.length-1?`<b aria-current="page">${esc(c)}</b>`:`<span>${esc(c)}</span><span aria-hidden="true">/</span>`).join('');
  $('#viewRow').hidden=S.view!=='prompt';$('#comp').hidden=!(S.view==='prompt'&&S.tab==='prompt');
@@ -236,7 +238,8 @@ function render(){
  $('#stage').classList.toggle('blank',S.view==='prompt'&&!S.prompts.length);
  const B=$('#body');B.classList.toggle('end',S.view==='prompt'&&S.tab==='prompt'&&S.prompts.length>0);
  if(S.view==='projection')B.innerHTML=projPanel();
- else if(S.view!=='prompt')B.innerHTML=`<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:12px 0 4px">${esc(crumbs[0])}</h2><p class="cap" style="font-size:16px;line-height:24px">${esc(crumbs[0])} isn’t part of this prototype. Prompting and Projection are.</p>`;
+ else if(S.view==='projects')B.innerHTML=projectsView();
+ else if(S.view!=='prompt'&&S.view!=='projects')B.innerHTML=`<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:12px 0 4px">${esc(crumbs[0])}</h2><p class="cap" style="font-size:16px;line-height:24px">${esc(crumbs[0])} isn’t part of this prototype. Prompting and Projection are.</p>`;
  else if(S.tab==='code')B.innerHTML=codeView();
  else if(!S.prompts.length&&!S.pending)B.innerHTML=templatesView();
  else B.innerHTML=`<p class="cap" id="plh">Prompts for this project</p><ol class="prompts" aria-labelledby="plh">${S.prompts.map((p,i)=>`<li><span>${i+1}</span><p>${esc(p)}</p></li>`).join('')}${S.pending?`<li class="pending"><span>${S.prompts.length+1}</span><p>${esc(S.pending)}</p><em>adding…</em></li>`:''}</ol>`;
@@ -246,6 +249,9 @@ function render(){
  $('#desc').textContent=describe();
  requestAnimationFrame(layout);
 }
+function projectsView(){const names=Object.keys(PROJECTS);return `<div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px"><h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:0" id="ph">Projects</h2><button class="btn p" data-go="new" style="flex:none" data-i="Create">${svg('Create')}New Project</button></div>
+<p class="cap">${names.length} projects · sample data</p>
+<ul aria-labelledby="ph" style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px">${names.map(n=>`<li><button class="pj" data-p="${esc(n)}" style="display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:2px solid var(--border)"><span style="display:block;font:600 18px/24px Lexend;color:var(--strong)">${esc(n)}</span><span style="display:block;font:13px/18px Lexend;color:var(--muted);margin-top:2px">“${esc(PROJECTS[n][0])}” · ${PROJECTS[n].length} Prompt${PROJECTS[n].length>1?"s":""} · ${EDITED[n]}</span></button></li>`).join('')}</ul>`;}
 function templatesView(){return `<h2 style="font:600 24px/32px Lexend;color:var(--strong);margin:8px 0 0">Start with a Template</h2><p class="cap">from CodeMoves · opens as a copy</p>${TEMPLATES.map(([g,items])=>`<p class="cap" style="margin:10px 0 2px">${g}</p><div class="chips">${items.map(t=>`<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`).join('')}`;}
 function codeView(){const f=flags();const L=['let t = 0;','function setup() {','  createCanvas(windowWidth, windowHeight);','}','function draw() {',`  background(${f.black?0:255});`,...S.prompts.map((p,i)=>`  // Prompt ${i+1} · ${p}`),f.anaglyph?'  drawCircles(-6, RED); drawCircles(6, CYAN);':'  drawCircles(0, SLATE);',f.blur?'  filter(BLUR, 1);':null,f.follow?'  pullToward(mouseX, mouseY);':null,f.ripple?'  if (waving()) ripple(mouseX, mouseY);':null,'  t += 1;','}'].filter(Boolean);
  return `<p class="cap" style="margin-top:8px">Read-only in this prototype</p><pre tabindex="0" aria-label="Sketch code" style="margin:0;background:var(--raised);padding:12px 14px;font:14px/20px 'JetBrains Mono',monospace;color:var(--text);white-space:pre-wrap">${esc(L.join('\n'))}</pre>`;}
