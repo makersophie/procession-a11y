@@ -288,8 +288,8 @@ function send(){
 function showErr(){const e=$('#err');e.hidden=false;e.innerHTML=`<h3>${svg('Alert')}Couldn’t add the Prompt</h3><p>The LLM Service didn’t answer. The API key may be missing. Your Prompt is still below.</p><div class="btns"><button class="btn p" id="retry">Try again</button><button class="btn s" id="openSet">${svg('Settings')}Open Settings</button></div>`;$('#retry').focus();}
 let lt=null;
 function stopListen(){if(lt){clearInterval(lt);lt=null;}$('#listen').setAttribute('aria-pressed','false');$('#listen').lastChild.textContent='Listen';}
-function listen(){if(lt){stopListen();setStatus('');return;}const phrase='when someone waves, make the circles ripple';ta.value='';$('#listen').setAttribute('aria-pressed','true');$('#listen').lastChild.textContent='Stop';
- setStatus('<i aria-hidden="true"></i>Listening…<small>simulated in this demo</small>');let k=0;lt=setInterval(()=>{ta.value=phrase.slice(0,++k);if(k>=phrase.length){stopListen();setStatus('<span>Heard you. Press Send or Enter.</span>');ta.focus();}},45);}
+function listen(){if(lt){stopListen();return;}const phrase='when someone waves, make the circles ripple';ta.value='';$('#listen').setAttribute('aria-pressed','true');$('#listen').lastChild.textContent='Stop';
+ setStatus('');say('Listening');let k=0;lt=setInterval(()=>{ta.value=phrase.slice(0,++k);if(k>=phrase.length){stopListen();ta.focus();}},45);}
 
 // ---------- events
 document.addEventListener('click',e=>{
